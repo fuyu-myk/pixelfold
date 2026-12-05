@@ -94,6 +94,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`rin --analyze` and `--path` take only `--format json`.** The text report
   stays their default; `--format graphml` or `tsv` beside them, once ignored,
   is now an error.
+- **Faster search and downloads.** The search pane (`pixelfold fetch`) asks
+  RCSB for every result's title and date in one request, through the new
+  `RCSBClient::fetch_entries_data`, rather than one request per result, so a
+  search shows its results in about 0.75 s instead of 1.2 to 1.6 s.
+  Downloads are decompressed and written as they arrive, so a large entry
+  finishes close to its bare transfer time (3J3Q, 242 MB, about 0.3 s
+  sooner), and one HTTP client serves a whole run, so each download after the
+  first reuses its connection (10 to 20 ms for a small entry instead of 50 to
+  70 ms). A download goes to a `.part` file renamed into place once complete,
+  so an interrupted one never leaves a truncated file in the cache.
 
 ### Fixed
 

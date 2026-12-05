@@ -18,7 +18,6 @@ pixelfold-fetch.workspace = true
 
 anyhow.workspace = true
 crossterm.workspace = true
-futures.workspace = true
 glam.workspace = true
 image.workspace = true
 ratatui.workspace = true

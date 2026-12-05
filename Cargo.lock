@@ -1902,6 +1902,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio-stream",
 ]
 
@@ -1920,7 +1921,6 @@ version = "5.0.0"
 dependencies = [
  "anyhow",
  "crossterm 0.29.0",
- "futures",
  "glam",
  "image",
  "pixelfold-core",

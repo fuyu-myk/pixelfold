@@ -1,13 +1,14 @@
 use std::{
     fs,
-    io::{Read, Write},
+    io::Write,
     path::{Path, PathBuf},
 };
 
 use anyhow::Result;
-use flate2::read::GzDecoder;
-use futures::stream::StreamExt;
+use flate2::write::GzDecoder;
+use futures::stream::{Stream, StreamExt};
 
+use crate::Aside;
 use crate::client::RCSBClient;
 
 pub struct DownloadManager {
@@ -60,24 +61,30 @@ impl DownloadManager {
         pdb_id: &str,
         output_dir: &Path,
     ) -> Result<String> {
-        let bytes = client.download_cif(pdb_id).await?;
-        let decompressed = Self::decompress(&bytes)?;
+        let response = client.cif_response(pdb_id).await?;
 
         let file_pth = output_dir.join(format!("{}.cif", pdb_id.to_uppercase()));
-        let mut file = fs::File::create(&file_pth)?;
-        file.write_all(&decompressed)?;
+        write_gunzipped_stream(response.bytes_stream(), &file_pth).await?;
 
         Ok(pdb_id.to_uppercase())
     }
+}
 
-    /// Decompress gzipped data to raw bytes
-    fn decompress(data: &[u8]) -> Result<Vec<u8>> {
-        let mut decoder = GzDecoder::new(data);
-        let mut decompressed = Vec::new();
-        decoder.read_to_end(&mut decompressed)?;
-
-        Ok(decompressed)
+/// Decompress a gzipped body into `dest` chunk by chunk as it arrives, so a
+/// large entry's gunzip overlaps its transfer instead of following it.
+async fn write_gunzipped_stream<E>(
+    mut body: impl Stream<Item = Result<bytes::Bytes, E>> + Unpin,
+    dest: &Path,
+) -> Result<()>
+where
+    E: std::error::Error + Send + Sync + 'static,
+{
+    let mut cif = GzDecoder::new(Aside::create(dest)?);
+    while let Some(chunk) = body.next().await {
+        cif.write_all(&chunk?)?;
     }
+
+    cif.finish()?.commit()
 }
 
 impl Clone for DownloadManager {
@@ -87,5 +94,48 @@ impl Clone for DownloadManager {
             output_dir: self.output_dir.clone(),
             concurrency: self.concurrency,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::gzipped;
+
+    fn chunks(
+        gz: &[u8],
+    ) -> impl futures::Stream<Item = Result<bytes::Bytes, std::io::Error>> + Unpin {
+        futures::stream::iter(
+            gz.chunks(7)
+                .map(|chunk| Ok(bytes::Bytes::copy_from_slice(chunk)))
+                .collect::<Vec<_>>(),
+        )
+    }
+
+    #[test]
+    fn a_streamed_download_is_written_decompressed() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("1ABC.cif");
+        let text = b"data_1ABC\n_entry.id 1ABC\n".repeat(1000);
+
+        futures::executor::block_on(write_gunzipped_stream(chunks(&gzipped(&text)), &dest))
+            .unwrap();
+
+        assert_eq!(fs::read(&dest).unwrap(), text);
+        assert!(!crate::part_path(&dest).exists());
+    }
+
+    #[test]
+    fn a_truncated_stream_leaves_nothing_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("1ABC.cif");
+        let gz = gzipped(&b"data_1ABC\n".repeat(1000));
+
+        let written =
+            futures::executor::block_on(write_gunzipped_stream(chunks(&gz[..gz.len() / 2]), &dest));
+
+        assert!(written.is_err());
+        assert!(!dest.exists());
+        assert!(!crate::part_path(&dest).exists());
     }
 }

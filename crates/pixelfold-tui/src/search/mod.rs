@@ -278,22 +278,20 @@ fn handle_input(
                                     let mut proteins: Vec<FoundProtein> =
                                         results.into_iter().map(FoundProtein::new).collect();
 
-                                    let fetch_futures: Vec<_> = proteins
-                                        .iter()
-                                        .map(|protein| {
-                                            let pdb_id = protein.pdb_id.clone();
-                                            let client = client.clone();
-                                            async move { client.fetch_entry_data(&pdb_id).await }
-                                        })
-                                        .collect();
-
-                                    let results =
-                                        rt.block_on(futures::future::join_all(fetch_futures));
-
-                                    for (protein, result) in proteins.iter_mut().zip(results) {
-                                        if let Ok(data) = result {
-                                            protein.title = data.struct_info.title;
-                                            protein.date = data.rcsb_accession_info.revision_date;
+                                    let ids: Vec<String> =
+                                        proteins.iter().map(|p| p.pdb_id.clone()).collect();
+                                    // One request for every result's title and date;
+                                    // should it fail, the results still show, untitled.
+                                    if let Ok(mut details) =
+                                        rt.block_on(client.fetch_entries_data(&ids))
+                                    {
+                                        for protein in &mut proteins {
+                                            let id = protein.pdb_id.to_uppercase();
+                                            if let Some(data) = details.remove(&id) {
+                                                protein.title = data.struct_info.title;
+                                                protein.date =
+                                                    data.rcsb_accession_info.revision_date;
+                                            }
                                         }
                                     }
 

@@ -109,9 +109,9 @@ Two binaries now exist (`pixelfold` from the `pixelfold` package in `crates/pixe
 
 `pixelfold-fetch/src/`:
 
-- `lib.rs` : `fetch_cif(id, dir)` blocking single-structure download for the CLI resolver; `fetch_ccd(code, dir)`, a Chemical Component Dictionary entry from RCSB (`None` on a 404), refusing any code that is not one to five letters or digits (`is_component_code`) before a request or a path is made
-- `client.rs` : `RCSBClient` async reqwest wrapper (search, entry data, CIF download)
-- `download.rs` : `DownloadManager` concurrent gzip download to a caller-supplied dir (search TUI)
+- `lib.rs` : `fetch_cif(id, dir)` blocking single-structure download for the CLI resolver, gunzipped as it streams through one process-wide client (`http_client`, so later downloads reuse its connections) into an `Aside` part file renamed into place on success; `fetch_ccd(code, dir)`, a Chemical Component Dictionary entry from RCSB (`None` on a 404), refusing any code that is not one to five letters or digits (`is_component_code`) before a request or a path is made
+- `client.rs` : `RCSBClient` async reqwest wrapper (search, entry data, CIF download); `fetch_entries_data` gets every search result's title and date in one GraphQL request, the ids passed as a variable
+- `download.rs` : `DownloadManager` concurrent gzip download to a caller-supplied dir (search TUI), each body gunzipped chunk by chunk into an `Aside` part file
 - `types.rs` : RCSB API response types (`SearchResponse`, `SearchData`, `SearchResult`, ...)
 
 `pixelfold-cli/src/`:
