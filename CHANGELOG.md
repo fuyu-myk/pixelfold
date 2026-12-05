@@ -4,7 +4,17 @@ All notable changes to PixelFold are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [6.0.0] (2026-12-04)
+
+Pixelfold now checks co-folding and docking poses when no crystal structure
+of the complex exists, as PoseBusters checks a docked pose, and agrees with
+PoseBusters 0.6.5 on 99.0% to 100% of 1107 benchmark poses, check by check.
+The command line is easier for an AI agent to drive (JSON from every report,
+examples in every `--help`, an agent skill), a search shows its results in
+under a second, and `render` draws images in Perilune. The version is major
+because the viewer library's `Pose` holds its scores in `scores` in place of
+five fields; `pixelfold-core` and `pixelfold-fetch` only gain API, though
+`rin --analyze` and `--path` now refuse `--format graphml` and `tsv`.
 
 ### Added
 
