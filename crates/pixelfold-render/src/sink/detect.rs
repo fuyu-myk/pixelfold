@@ -26,6 +26,7 @@ pub fn detect(getenv: impl Fn(&str) -> Option<String>) -> Protocol {
         || term.contains("ghostty")
         || program == "ghostty"
         || program == "WezTerm"
+        || program == "Perilune"
     {
         return Protocol::Kitty;
     }
@@ -62,6 +63,10 @@ mod tests {
         assert_eq!(detect(env(&[("TERM", "xterm-kitty")])), Protocol::Kitty);
         assert_eq!(detect(env(&[("TERM", "xterm-ghostty")])), Protocol::Kitty);
         assert_eq!(detect(env(&[("TERM_PROGRAM", "WezTerm")])), Protocol::Kitty);
+        assert_eq!(
+            detect(env(&[("TERM_PROGRAM", "Perilune")])),
+            Protocol::Kitty
+        );
     }
 
     #[test]

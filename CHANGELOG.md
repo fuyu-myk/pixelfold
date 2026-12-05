@@ -81,6 +81,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   whether it is a cut residue, and each component's residues;
   `rin --path FROM TO --format json` gives the route's residues and steps.
 - **Examples in `--help`.** Every command's help ends with worked examples.
+- **Images in Perilune.** `pixelfold render` draws to the terminal with the
+  Kitty graphics protocol in Perilune (`TERM_PROGRAM=Perilune`), as it does
+  in kitty, Ghostty and WezTerm. The viewer already found Kitty support there
+  by querying the terminal.
 
 ### Changed
 

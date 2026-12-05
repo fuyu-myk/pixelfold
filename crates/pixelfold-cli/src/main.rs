@@ -453,7 +453,7 @@ impl From<ColorArg> for pixelfold_render::Coloring {
 enum ProtocolArg {
     /// Detect the terminal from the environment
     Auto,
-    /// Kitty graphics protocol (also Ghostty, WezTerm)
+    /// Kitty graphics protocol (also Ghostty, WezTerm, Perilune)
     Kitty,
     /// iTerm2 inline images
     Iterm2,
